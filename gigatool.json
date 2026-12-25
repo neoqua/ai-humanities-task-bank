@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "read": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "task": "allow",
+    "write": "allow",
+    "edit": "allow",
+    "bash": "deny",
+    "websearch": "deny",
+    "webfetch": "deny",
+    "question": "deny",
+    "todowrite": "deny",
+    "todoupdate": "deny",
+    "todoread": "deny"
+  }
+}
