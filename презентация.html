@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Методист-конструктор практических заданий с агентом-валидатором</title>
+  <style>
+    :root {
+      --bg: #0f1c2e;
+      --slide: #f6f1e8;
+      --ink: #1a2332;
+      --muted: #5c6b7a;
+      --line: #d7cfc2;
+      --accent: #b4532a;
+      --accent-2: #1f4e79;
+      --card: #fffdf8;
+      --ok: #2f6b4f;
+      --warn: #8a4b12;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "PT Sans", "Noto Sans", Arial, sans-serif;
+    }
+    .deck {
+      height: 100%;
+      display: grid;
+      place-items: center;
+    }
+    .slide {
+      display: none;
+      width: min(1280px, 96vw);
+      height: min(720px, 92vh);
+      background: var(--slide);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.35);
+      padding: 36px 44px 52px;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide.active { display: flex; flex-direction: column; }
+    .kicker {
+      color: var(--accent);
+      font-size: 13px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+    h1, h2 { margin: 0 0 16px; line-height: 1.15; }
+    h1 { font-size: 40px; }
+    h2 { font-size: 32px; }
+    p, li { font-size: 20px; line-height: 1.35; }
+    .muted { color: var(--muted); }
+    .footer {
+      position: absolute;
+      left: 44px;
+      right: 44px;
+      bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .title-slide {
+      justify-content: center;
+      background:
+        linear-gradient(135deg, rgba(31,78,121,.08), transparent 40%),
+        var(--slide);
+    }
+    .title-slide h1 { font-size: 42px; max-width: 18ch; }
+    .meta { margin-top: 28px; display: grid; gap: 8px; }
+    .meta div { font-size: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p, .card li { font-size: 16px; margin: 0; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    .stat {
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+    .flow {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+    .flow .step {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+    .flow .arrow {
+      align-self: center;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .tree {
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      background: #1a2332;
+      color: #f3eadc;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 0;
+      white-space: pre;
+    }
+    .frame {
+      background: #f3eee6;
+      border: 1px solid #d7cfc2;
+      border-radius: 12px;
+      padding: 18px 16px;
+      min-height: 118px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .frame p {
+      font-size: 16px;
+      margin: 0;
+      color: #3d4a58;
+    }
+    .tag {
+      display: inline-block;
+      background: #e7eef6;
+      color: var(--accent-2);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 14px;
+      margin: 0 6px 6px 0;
+    }
+    .verdict {
+      display: inline-block;
+      background: #f3e1c8;
+      color: var(--warn);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 700;
+    }
+    .ok { color: var(--ok); font-weight: 700; }
+    .backup-banner {
+      background: #1f4e79;
+      color: white;
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .notes {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #111a27;
+      color: #f6f1e8;
+      padding: 16px 24px 20px;
+      max-height: 34vh;
+      overflow: auto;
+      border-top: 3px solid var(--accent);
+    }
+    body.show-notes .notes { display: block; }
+    .notes h3 { margin: 0 0 8px; font-size: 14px; color: #f0c9a8; }
+    .notes p, .notes li { font-size: 15px; }
+    .help {
+      position: fixed;
+      top: 10px;
+      right: 14px;
+      color: #c9d3de;
+      font-size: 12px;
+    }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+  </style>
+</head>
+<body>
+  <div class="help">← → пробел · N заметки · F полный экран</div>
+  <div class="deck">
+
+    <section class="slide title-slide active" data-title="Титул">
+      <p class="kicker">Итоговый проект · защита 25.12.2026</p>
+      <h1>Методист-конструктор практических заданий с агентом-валидатором</h1>
+      <p class="muted">ИИ-инструмент для преподавателя курса «Искусственный интеллект в гуманитарных синтетических исследованиях»</p>
+      <div class="meta">
+        <div><strong>Автор:</strong> Безуглая Анна Евгеньевна</div>
+        <div><strong>Курс / программа:</strong> СевГУ, цифровая кафедра, Moodle <code>id=14306</code></div>
+        <div><strong>Дата:</strong> 25.12.2026</div>
+      </div>
+      <div class="footer"><span>Слайд 1 из 11</span><span>~20 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Проблема и ЦА">
+      <p class="kicker">Слайд 2</p>
+      <h2>Проблема и целевая аудитория</h2>
+      <div class="grid-3">
+        <div class="card"><div class="stat">4</div><p>дисциплины курса</p></div>
+        <div class="card"><div class="stat">324</div><p>часа</p></div>
+        <div class="card"><div class="stat">ЦГ 1 / ЦГ 2</div><p>две целевые группы</p></div>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card">
+          <h3>Проблема преподавателя</h3>
+          <p>Время уходит на однотипные задания и тесты.</p>
+          <ul>
+            <li>несоответствие РПД</li>
+            <li>двусмысленность</li>
+            <li>спорный ключ</li>
+            <li>дубли</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Целевая аудитория</h3>
+          <p>Преподаватели и методисты.</p>
+          <p style="margin-top:12px"><strong>Студенческий контур не входит.</strong></p>
+        </div>
+      </div>
+      <div class="footer"><span>Слайд 2 из 11</span><span>~40 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Идея решения">
+      <p class="kicker">Слайд 3</p>
+      <h2>Идея решения</h2>
+      <p>«Конструктор + независимый критик»: генерация и проверка разведены.</p>
+      <div class="grid-3" style="margin-top:18px">
+        <div class="card">
+          <h3>Разные роли</h3>
+          <p>Автор и валидатор — разные роли.</p>
+        </div>
+        <div class="card">
+          <h3>Разные окна памяти</h3>
+          <p>Защита от угодливости модели.</p>
+        </div>
+        <div class="card">
+          <h3>Решение преподавателя</h3>
+          <p>Финальное решение — за преподавателем.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Слайд 3 из 11</span><span>~40 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Архитектура">
+      <p class="kicker">Слайд 4</p>
+      <h2>Архитектура</h2>
+      <div class="flow">
+        <div class="step">Преподаватель</div>
+        <div class="arrow">→</div>
+        <div class="step">Координатор<br><code>AGENTS.md</code></div>
+        <div class="arrow">→</div>
+        <div class="step"><code>methodist</code><br>субагент</div>
+        <div class="arrow">→</div>
+        <div class="step"><code>validator</code><br>субагент, только чтение</div>
+        <div class="arrow">→</div>
+        <div class="step">Координатор<br>сохраняет заключение</div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <p style="margin:0 0 8px;font-size:16px"><strong>3 навыка:</strong>
+            <span class="tag"><code>generate-practice-task</code></span>
+            <span class="tag"><code>generate-test-items</code></span>
+            <span class="tag"><code>validate-task</code></span>
+          </p>
+          <p style="margin:0 0 8px;font-size:16px">База знаний <code>knowledge/</code> — выжимка РПД.</p>
+          <p style="margin:0;font-size:16px">Родной формат MultiTool: <code>.gigatool/agent/</code>, <code>.opencode/skills/</code>, <code>gigatool.json</code>.</p>
+        </div>
+        <pre class="tree">Итоговый проект
+├── AGENTS.md
+├── gigatool.json
+├── .gigatool/agent/
+├── .opencode/skills/
+│   ├── generate-practice-task
+│   ├── generate-test-items
+│   └── validate-task
+├── knowledge/
+├── examples/
+│   ├── flawed-task-example.md
+│   └── expected-checks.md
+├── output/
+└── data_quality_notes.md</pre>
+      </div>
+      <div class="footer"><span>Слайд 4 из 11</span><span>~60 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Сценарий 1">
+      <p class="kicker">Слайд 5</p>
+      <h2>Сценарий 1: практическое задание</h2>
+      <p>Запрос «Дисциплина 1, тема 2.1, ЦГ 1, 2 акад. часа» → <code>output/task-D1-T2.1-CG1.md</code></p>
+      <p>Валидатор: <span class="verdict">принять с правками</span>. Примеры замечаний: рассинхрон критерия и шага, форма контроля, цель шире темы. Исправление → повторная проверка, <span class="ok">9 замечаний снято</span>.</p>
+      <div class="grid-2" style="margin-top:8px">
+        <div class="frame">
+          <p><code>output/task-D1-T2.1-CG1.md</code></p>
+        </div>
+        <div class="frame">
+          <p><code>validation-task-D1-T2.1-CG1.md</code></p>
+        </div>
+      </div>
+      <div class="footer"><span>Слайд 5 из 11</span><span>~60 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Сценарий 2">
+      <p class="kicker">Слайд 6</p>
+      <h2>Сценарий 2: тест GIFT и Moodle</h2>
+      <p>Д1, тема 2.2, ЦГ 1, 8 вопросов: 5 одиночный выбор, 1 множественный, 1 верно/неверно, 1 короткий ответ.</p>
+      <p>3 раунда проверки: 2 блокера → исправлены → вердикт <span class="ok">«принять»</span>. Импорт в Moodle: 8 вопросов, категория «ИИвГИС / Дисциплина 1 / Тема 2.2».</p>
+      <div class="grid-2">
+        <div class="frame">
+          <p><code>output/test-D1-T2.2-CG1.gift</code></p>
+        </div>
+        <div class="frame">
+          <p>Moodle · «Тема 2.2 (8)»</p>
+        </div>
+      </div>
+      <div class="footer"><span>Слайд 6 из 11</span><span>~60 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Контроль качества">
+      <p class="kicker">Слайд 7</p>
+      <h2>Контроль качества</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Чек-лист валидатора (5 блоков)</h3>
+          <p><code>examples/</code>: эталон задания, эталон теста, черновик с намеренными ошибками (<code>flawed-task-example.md</code>), <code>expected-checks.md</code> (не менее 5 блокеров).</p>
+        </div>
+        <div class="card">
+          <h3>Расхождения в РПД</h3>
+          <ul>
+            <li>Д1 — часы</li>
+            <li>Д2 — нумерация тем</li>
+            <li>Д4 — титул</li>
+          </ul>
+          <p style="margin-top:10px">Зафиксированы в <code>data_quality_notes.md</code>.</p>
+        </div>
+      </div>
+      <div class="frame" style="margin-top:14px">
+        <p><code>examples/expected-checks.md</code></p>
+      </div>
+      <div class="footer"><span>Слайд 7 из 11</span><span>~40 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Безопасность и этика">
+      <p class="kicker">Слайд 8</p>
+      <h2>Безопасность и этика</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3><code>gigatool.json</code></h3>
+          <p>Отключены: <code>websearch</code>, <code>webfetch</code>, <code>bash</code>, <code>question</code>, <code>todowrite</code>.</p>
+        </div>
+        <div class="card">
+          <h3>Валидатор</h3>
+          <p>Только чтение. Нет ПДн.</p>
+        </div>
+        <div class="card">
+          <h3>Опора на <code>knowledge/</code></h3>
+          <p>Нет факта → «нет в базе знаний». Спорное → «требует проверки преподавателем».</p>
+        </div>
+        <div class="card">
+          <h3>Контур решения</h3>
+          <p>Решение принимает преподаватель.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Слайд 8 из 11</span><span>~40 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Ограничения и развитие">
+      <p class="kicker">Слайд 9</p>
+      <h2>Ограничения и развитие</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Ограничения</h3>
+          <ul>
+            <li>База знаний — выжимка из РПД, без полных текстов лекций</li>
+            <li>Пилот на Д1</li>
+            <li>Нужна проверка преподавателем</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Далее</h3>
+          <ul>
+            <li>Лекции из Moodle</li>
+            <li>Все 4 дисциплины</li>
+            <li>Расширение бенчмарка</li>
+            <li>Развитие экспорта в Moodle</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer"><span>Слайд 9 из 11</span><span>~30 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Выводы">
+      <p class="kicker">Слайд 10</p>
+      <h2>Выводы</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Система работает</h3>
+          <p>Два сквозных сценария, независимая проверка, импорт в Moodle.</p>
+        </div>
+        <div class="card">
+          <h3>Ценность</h3>
+          <p>Экономия времени и снижение ошибок.</p>
+        </div>
+        <div class="card">
+          <h3>Человек в контуре</h3>
+          <p>Человек остаётся в контуре.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Слайд 10 из 11 · ответы на вопросы — в заметках (N)</span><span>~20 с</span></div>
+    </section>
+
+    <section class="slide" data-title="Backup">
+      <div class="backup-banner">Backup · вспомогательный слайд</div>
+      <h2>Координатор → methodist → validator</h2>
+      <div class="flow">
+        <div class="step">координатор</div>
+        <div class="arrow">→</div>
+        <div class="step"><code>methodist</code></div>
+        <div class="arrow">→</div>
+        <div class="step"><code>validator</code></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Пути к артефактам</h3>
+          <ul>
+            <li><code>output/task-D1-T2.1-CG1.md</code></li>
+            <li><code>output/validation-task-D1-T2.1-CG1.md</code></li>
+            <li><code>output/test-D1-T2.2-CG1.gift</code></li>
+            <li><code>output/validation-test-D1-T2.2-CG1.md</code></li>
+            <li><code>examples/expected-checks.md</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Запуск</h3>
+          <p>Открыть папку <code>Итоговый проект</code> в MultiTool → запрос в чат.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Слайд 11 из 11 · backup</span><span>резерв</span></div>
+    </section>
+  </div>
+
+  <aside class="notes" id="notes"></aside>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    const notes = {
+      0: "Уважаемые коллеги. Меня зовут Безуглая Анна Евгеньевна. Тема итогового проекта — «Методист-конструктор практических заданий с агентом-валидатором». Это ИИ-инструмент для преподавателя курса «Искусственный интеллект в гуманитарных синтетических исследованиях»: СевГУ, цифровая кафедра, Moodle, идентификатор 14306. Дата защиты — 25 декабря 2026 года.",
+      1: "Курс включает 4 дисциплины, 324 часа и две целевые группы: ЦГ 1 и ЦГ 2. Преподаватель тратит время на однотипные задания и тесты. Типичные ошибки — несоответствие РПД, двусмысленность, спорный ключ и дубли. Целевая аудитория инструмента — преподаватели и методисты. Студенческий контур в проект не входит.",
+      2: "Идея решения — «конструктор плюс независимый критик»: генерация и проверка разведены. Автор и валидатор — разные роли и разные окна памяти. Так снижается риск угодливости модели. Финальное решение остаётся за преподавателем.",
+      3: "На схеме преподаватель обращается к координатору, который задан файлом AGENTS.md. Координатор передаёт работу субагенту methodist, затем субагенту validator: валидатор работает только на чтение. После проверки координатор сохраняет заключение. В системе три навыка: generate-practice-task, generate-test-items и validate-task. База знаний knowledge — выжимка РПД. Проект собран в родном формате MultiTool: каталоги .gigatool/agent и .opencode/skills, а также файл gigatool.json. На слайде — схема архитектуры и дерево проекта.",
+      4: "Первый сквозной сценарий — практическое задание. Запрос: «Дисциплина 1, тема 2.1, ЦГ 1, 2 академических часа». Результат сохраняется в output/task-D1-T2.1-CG1.md. Валидатор выносит вердикт «принять с правками». Среди замечаний — рассинхрон критерия и шага, форма контроля и цель шире темы. После исправления выполняется повторная проверка: снято 9 замечаний. Заключение проверки — validation-task-D1-T2.1-CG1.md.",
+      5: "Второй сценарий — тест в формате GIFT и импорт в Moodle. Дисциплина 1, тема 2.2, ЦГ 1, 8 вопросов: 5 с одиночным выбором, 1 с множественным выбором, 1 «верно/неверно» и 1 короткий ответ. Проверка заняла 3 раунда: сначала 2 блокера, затем они исправлены, итоговый вердикт — «принять». В Moodle импортированы 8 вопросов в категорию «ИИвГИС / Дисциплина 1 / Тема 2.2».",
+      6: "Качество контролирует чек-лист валидатора из 5 блоков. В каталоге examples лежат эталон задания, эталон теста, черновик с намеренными ошибками flawed-task-example.md и expected-checks.md, где зафиксировано не менее 5 блокеров. В expected-checks.md сверяются эталон, тест и ошибки. Найденные расхождения в РПД — часы по дисциплине 1, нумерация тем по дисциплине 2 и титул по дисциплине 4 — записаны в data_quality_notes.md.",
+      7: "В gigatool.json отключены websearch, webfetch, bash, question и todowrite. Валидатор работает только на чтение. Персональных данных в контуре нет. Система опирается только на knowledge: если факта нет, ответ — «нет в базе знаний». Спорное помечается как «требует проверки преподавателем». Решение принимает преподаватель.",
+      8: "Есть ограничения. База знаний — выжимка из РПД, без полных текстов лекций. Пилот выполнен на дисциплине 1. Результат по-прежнему нужно проверять преподавателю. Дальше — подключить лекции из Moodle, охватить все 4 дисциплины, расширить бенчмарк и развить экспорт в Moodle.",
+      9: "Система работает: выполнены два сквозных сценария, независимая проверка и импорт в Moodle. Ценность для преподавателя — экономия времени и снижение ошибок. Человек остаётся в контуре. Готова ответить на вопросы.\n\nЕсли спросят, зачем мультиагентная система, а не один агент: из-за угодливости модели автор не должен проверять сам себя.\nЕсли спросят, почему MultiTool: ограничений в требованиях нет; выбран родной формат, права заданы технически.\nЕсли спросят, как проверялось качество: чек-лист, 3 образца и несколько раундов проверки.\nЕсли спросят, чего система не делает: она не работает со студентами и не выставляет оценки; финальное решение за преподавателем.",
+      10: "На вспомогательном слайде крупно показана схема: координатор, затем methodist, затем validator. Здесь же пути к артефактам: output/task-D1-T2.1-CG1.md, output/validation-task-D1-T2.1-CG1.md, output/test-D1-T2.2-CG1.gift, output/validation-test-D1-T2.2-CG1.md и examples/expected-checks.md. Для запуска достаточно открыть папку «Итоговый проект» в MultiTool и отправить запрос в чат."
+    };
+    const notesEl = document.getElementById("notes");
+    function indexFromHash() {
+      const n = parseInt((location.hash || "#1").slice(1), 10);
+      return Number.isFinite(n) ? Math.max(0, Math.min(slides.length - 1, n - 1)) : 0;
+    }
+    let i = indexFromHash();
+
+    function render() {
+      slides.forEach((s, idx) => s.classList.toggle("active", idx === i));
+      notesEl.innerHTML = "<h3>Заметки докладчика · " + slides[i].dataset.title + "</h3><p>" +
+        notes[i].replace(/\n/g, "<br>") + "</p>";
+    }
+    function go(n) {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      history.replaceState(null, "", "#" + (i + 1));
+      render();
+    }
+    window.addEventListener("hashchange", () => { i = indexFromHash(); render(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(i + 1); }
+      if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(i - 1); }
+      if (e.key === "Home") go(0);
+      if (e.key === "End") go(slides.length - 1);
+      if (e.key === "n" || e.key === "N" || e.key === "т" || e.key === "Т") document.body.classList.toggle("show-notes");
+      if (e.key === "f" || e.key === "F" || e.key === "а" || e.key === "А") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+    render();
+  </script>
+</body>
+</html>
